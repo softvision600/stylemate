@@ -1,0 +1,340 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile synchronized from Google Sign-In.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Personal fashion styling preferences stored per user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "preferredStyle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "preferredColors": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "budgetRange": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "preferredOccasions": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "clothingPreferences": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "preferredStyle", "preferredColors", "budgetRange", "preferredOccasions", "clothingPreferences", "updatedAt"]
+    },
+    "UploadedImage": {
+      "title": "UploadedImage",
+      "description": "Metadata reference for a user-uploaded photograph stored securely on the backend.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "mimeType": {
+          "type": "string",
+          "enum": ["image/jpeg", "image/jpg", "image/png", "image/webp"]
+        },
+        "sizeBytes": {
+          "type": "number"
+        },
+        "imageType": {
+          "type": "string",
+          "enum": ["full-body", "upper-body", "face"]
+        },
+        "uploadedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "fileName", "mimeType", "sizeBytes", "imageType", "uploadedAt"]
+    },
+    "FashionRecommendation": {
+      "title": "FashionRecommendation",
+      "description": "Structured AI fashion analysis and outfit, hairstyle, footwear, accessory, and complete-look recommendations.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "imageId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "imageType": {
+          "type": "string",
+          "enum": ["full-body", "upper-body", "face"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200
+        },
+        "occasion": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "preferredStyle": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "budgetEstimate": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "observedNotes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "suggestedColors": {
+          "type": "array",
+          "description": "Up to 8 complementary color suggestions"
+        },
+        "outfits": {
+          "type": "array",
+          "description": "Up to 6 outfit recommendations"
+        },
+        "hairstyles": {
+          "type": "array",
+          "description": "Up to 6 hairstyle recommendations"
+        },
+        "footwear": {
+          "type": "array",
+          "description": "Up to 6 footwear recommendations"
+        },
+        "accessories": {
+          "type": "array",
+          "description": "Up to 8 accessory recommendations"
+        },
+        "completeLooks": {
+          "type": "array",
+          "description": "Up to 4 complete occasion looks"
+        },
+        "stylingTips": {
+          "type": "array",
+          "description": "Up to 8 practical styling tips"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "imageId", "imageType", "title", "summary", "occasion", "preferredStyle", "budgetEstimate", "observedNotes", "suggestedColors", "outfits", "hairstyles", "footwear", "accessories", "completeLooks", "stylingTips", "createdAt"]
+    },
+    "SavedCollection": {
+      "title": "SavedCollection",
+      "description": "Named wardrobe collection created by the user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "colorAccent": {
+          "type": "string",
+          "enum": ["yellow", "coral", "sky", "lavender", "mint"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "name", "description", "colorAccent", "createdAt", "updatedAt"]
+    },
+    "SavedCollectionItem": {
+      "title": "SavedCollectionItem",
+      "description": "Reference tying a saved fashion recommendation to a collection.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "collectionId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recommendationId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recommendationTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "occasion": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "savedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "collectionId", "recommendationId", "recommendationTitle", "occasion", "savedAt"]
+    },
+    "ActivityEntry": {
+      "title": "ActivityEntry",
+      "description": "Lightweight timeline event recorded for the user's dashboard.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "action": {
+          "type": "string",
+          "enum": ["upload", "analyze", "save", "collection", "preferences", "delete"]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "action", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Authenticated user profile document."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "UserPreferences" },
+      "description": "User fashion style preferences."
+    },
+    "/users/{userId}/images/{imageId}": {
+      "schema": { "$ref": "UploadedImage" },
+      "description": "Metadata for uploaded photos stored on the backend server."
+    },
+    "/users/{userId}/recommendations/{recId}": {
+      "schema": { "$ref": "FashionRecommendation" },
+      "description": "AI-generated fashion recommendations owned by the user."
+    },
+    "/users/{userId}/collections/{collectionId}": {
+      "schema": { "$ref": "SavedCollection" },
+      "description": "User-created wardrobe collections."
+    },
+    "/users/{userId}/collections/{collectionId}/items/{itemId}": {
+      "schema": { "$ref": "SavedCollectionItem" },
+      "description": "Saved recommendations inside a specific collection."
+    },
+    "/users/{userId}/activity/{activityId}": {
+      "schema": { "$ref": "ActivityEntry" },
+      "description": "Recent styling activity events for the dashboard."
+    }
+  }
+}

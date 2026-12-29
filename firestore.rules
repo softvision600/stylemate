@@ -1,0 +1,394 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalPhotoUrl(data) {
+      return !('photoURL' in data) ||
+        (data.photoURL is string &&
+          data.photoURL.size() <= 1000 &&
+          (data.photoURL == '' || data.photoURL.matches('^https://.*$')));
+    }
+
+    function isValidEmail(email) {
+      return isBoundedString(email, 3, 200) &&
+        email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt']) &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        isValidId(data.uid) &&
+        isBoundedString(data.displayName, 1, 120) &&
+        isValidEmail(data.email) &&
+        isValidOptionalPhotoUrl(data) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPreferences(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'preferredStyle',
+          'preferredColors',
+          'budgetRange',
+          'preferredOccasions',
+          'clothingPreferences',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId',
+          'preferredStyle',
+          'preferredColors',
+          'budgetRange',
+          'preferredOccasions',
+          'clothingPreferences',
+          'updatedAt'
+        ]) &&
+        data.userId == userId &&
+        data.userId == request.auth.uid &&
+        isBoundedString(data.preferredStyle, 0, 120) &&
+        isBoundedString(data.preferredColors, 0, 300) &&
+        isBoundedString(data.budgetRange, 0, 80) &&
+        isBoundedString(data.preferredOccasions, 0, 300) &&
+        isBoundedString(data.clothingPreferences, 0, 400) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUploadedImage(data, userId, imageId) {
+      return data.keys().hasAll([
+          'id',
+          'userId',
+          'fileName',
+          'mimeType',
+          'sizeBytes',
+          'imageType',
+          'uploadedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'userId',
+          'fileName',
+          'mimeType',
+          'sizeBytes',
+          'imageType',
+          'uploadedAt'
+        ]) &&
+        data.id == imageId &&
+        isValidId(data.id) &&
+        data.userId == userId &&
+        data.userId == request.auth.uid &&
+        isBoundedString(data.fileName, 1, 200) &&
+        data.mimeType in ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'] &&
+        data.sizeBytes is number &&
+        data.sizeBytes > 0 &&
+        data.sizeBytes <= 10485760 &&
+        data.imageType in ['full-body', 'upper-body', 'face'] &&
+        data.uploadedAt is timestamp;
+    }
+
+    function isValidBoundedList(val, maxItems) {
+      return val is list && val.size() <= maxItems;
+    }
+
+    function isValidListStringOrMap(val, maxItems) {
+      return isValidBoundedList(val, maxItems) &&
+        (val.size() == 0 || val[0] is string || val[0] is map);
+    }
+
+    function isValidRecommendation(data, userId, recId) {
+      return data.keys().hasAll([
+          'id',
+          'userId',
+          'imageId',
+          'imageType',
+          'title',
+          'summary',
+          'occasion',
+          'preferredStyle',
+          'budgetEstimate',
+          'observedNotes',
+          'suggestedColors',
+          'outfits',
+          'hairstyles',
+          'footwear',
+          'accessories',
+          'completeLooks',
+          'stylingTips',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'userId',
+          'imageId',
+          'imageType',
+          'title',
+          'summary',
+          'occasion',
+          'preferredStyle',
+          'budgetEstimate',
+          'observedNotes',
+          'suggestedColors',
+          'outfits',
+          'hairstyles',
+          'footwear',
+          'accessories',
+          'completeLooks',
+          'stylingTips',
+          'createdAt'
+        ]) &&
+        data.id == recId &&
+        isValidId(data.id) &&
+        data.userId == userId &&
+        data.userId == request.auth.uid &&
+        isValidId(data.imageId) &&
+        data.imageType in ['full-body', 'upper-body', 'face'] &&
+        isBoundedString(data.title, 1, 160) &&
+        isBoundedString(data.summary, 1, 1200) &&
+        isBoundedString(data.occasion, 0, 100) &&
+        isBoundedString(data.preferredStyle, 0, 100) &&
+        isBoundedString(data.budgetEstimate, 0, 160) &&
+        isBoundedString(data.observedNotes, 0, 1000) &&
+        isValidListStringOrMap(data.suggestedColors, 8) &&
+        isValidListStringOrMap(data.outfits, 6) &&
+        isValidListStringOrMap(data.hairstyles, 6) &&
+        isValidListStringOrMap(data.footwear, 6) &&
+        isValidListStringOrMap(data.accessories, 8) &&
+        isValidListStringOrMap(data.completeLooks, 4) &&
+        isValidListStringOrMap(data.stylingTips, 8) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidCollection(data, userId, collectionId) {
+      return data.keys().hasAll([
+          'id',
+          'userId',
+          'name',
+          'description',
+          'colorAccent',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'userId',
+          'name',
+          'description',
+          'colorAccent',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.id == collectionId &&
+        isValidId(data.id) &&
+        data.userId == userId &&
+        data.userId == request.auth.uid &&
+        isBoundedString(data.name, 1, 80) &&
+        isBoundedString(data.description, 0, 240) &&
+        data.colorAccent in ['yellow', 'coral', 'sky', 'lavender', 'mint'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCollectionItem(data, userId, collectionId, itemId) {
+      return data.keys().hasAll([
+          'id',
+          'userId',
+          'collectionId',
+          'recommendationId',
+          'recommendationTitle',
+          'occasion',
+          'savedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'userId',
+          'collectionId',
+          'recommendationId',
+          'recommendationTitle',
+          'occasion',
+          'savedAt'
+        ]) &&
+        data.id == itemId &&
+        isValidId(data.id) &&
+        data.userId == userId &&
+        data.userId == request.auth.uid &&
+        data.collectionId == collectionId &&
+        isValidId(data.recommendationId) &&
+        isBoundedString(data.recommendationTitle, 1, 160) &&
+        isBoundedString(data.occasion, 0, 100) &&
+        data.savedAt is timestamp;
+    }
+
+    function isValidActivity(data, userId, activityId) {
+      return data.keys().hasAll(['id', 'userId', 'action', 'summary', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'userId', 'action', 'summary', 'createdAt']) &&
+        data.id == activityId &&
+        isValidId(data.id) &&
+        data.userId == userId &&
+        data.userId == request.auth.uid &&
+        data.action in ['upload', 'analyze', 'save', 'collection', 'preferences', 'delete'] &&
+        isBoundedString(data.summary, 1, 200) &&
+        data.createdAt is timestamp;
+    }
+
+    // User profile (strict PII isolation)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'updatedAt']);
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId);
+
+      // Fashion preferences
+      match /preferences/{prefId} {
+        allow get: if isValidId(userId) && isValidId(prefId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(prefId) &&
+          isValidPreferences(incoming(), userId) &&
+          incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(prefId) &&
+          isValidPreferences(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'preferredStyle',
+            'preferredColors',
+            'budgetRange',
+            'preferredOccasions',
+            'clothingPreferences',
+            'updatedAt'
+          ]);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(prefId);
+      }
+
+      // Uploaded image metadata
+      match /images/{imageId} {
+        allow get: if isValidId(userId) && isValidId(imageId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(imageId) &&
+          isValidUploadedImage(incoming(), userId, imageId) &&
+          incoming().uploadedAt == request.time;
+        allow update: if false;
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(imageId);
+      }
+
+      // AI recommendations
+      match /recommendations/{recId} {
+        allow get: if isValidId(userId) && isValidId(recId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(recId) &&
+          isValidRecommendation(incoming(), userId, recId) &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(recId);
+      }
+
+      // Saved collections
+      match /collections/{collectionId} {
+        allow get: if isValidId(userId) && isValidId(collectionId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(collectionId) &&
+          isValidCollection(incoming(), userId, collectionId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(collectionId) &&
+          isValidCollection(incoming(), userId, collectionId) &&
+          incoming().id == existing().id &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'colorAccent', 'updatedAt']);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(collectionId);
+
+        // Saved items in a collection
+        match /items/{itemId} {
+          allow get: if isValidId(userId) && isValidId(collectionId) && isValidId(itemId) && isOwner(userId);
+          allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+          allow create: if isVerifiedOwner(userId) &&
+            isValidId(userId) &&
+            isValidId(collectionId) &&
+            isValidId(itemId) &&
+            isValidCollectionItem(incoming(), userId, collectionId, itemId) &&
+            incoming().savedAt == request.time &&
+            exists(/databases/$(database)/documents/users/$(userId)/collections/$(collectionId)) &&
+            exists(/databases/$(database)/documents/users/$(userId)/recommendations/$(incoming().recommendationId));
+          allow update: if false;
+          allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(collectionId) && isValidId(itemId);
+        }
+      }
+
+      // Recent activity timeline
+      match /activity/{activityId} {
+        allow get: if isValidId(userId) && isValidId(activityId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(activityId) &&
+          isValidActivity(incoming(), userId, activityId) &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(activityId);
+      }
+    }
+  }
+}
